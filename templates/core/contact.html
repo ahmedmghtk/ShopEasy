@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Contact — ShopEasy{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="se-card p-4 h-100">
+        <h1 class="h3 fw-bold mb-3">Service Client ShopEasy</h1>
+        <p class="text-muted">Une question sur un produit, une livraison ou un retour ? Notre équipe vous répond sous 24h ouvrées.</p>
+        <ul class="list-unstyled d-grid gap-3 mt-4">
+          <li><i class="fa-solid fa-envelope text-primary me-2"></i> support@shopeasy.local</li>
+          <li><i class="fa-solid fa-phone text-primary me-2"></i> +33 1 40 00 00 00 (Lun-Ven, 9h-18h)</li>
+          <li><i class="fa-solid fa-location-dot text-primary me-2"></i> 24 Avenue des Champs-Élysées, 75008 Paris</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="se-card p-4 h-100">
+        <h2 class="h5 fw-bold mb-3">Questions fréquentes</h2>
+        <div class="mb-3">
+          <strong>Quels sont les délais de livraison ?</strong>
+          <p class="small text-muted mb-0">3 à 5 jours ouvrés en livraison standard (gratuite dès 100 €) et 24 à 48h en livraison express.</p>
+        </div>
+        <div class="mb-3">
+          <strong>Puis-je annuler ma commande ?</strong>
+          <p class="small text-muted mb-0">Oui, directement depuis votre espace « Mes commandes » tant que le colis n'a pas été expédié.</p>
+        </div>
+        <div>
+          <strong>Comment laisser un avis produit ?</strong>
+          <p class="small text-muted mb-0">Dès que votre commande passe au statut « Livrée », le formulaire d'avis s'active sur la fiche du produit.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

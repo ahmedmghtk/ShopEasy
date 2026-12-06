@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Connexion — ShopEasy{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="se-card p-4 p-md-5">
+        <h1 class="h3 fw-bold mb-1">Connexion</h1>
+        <p class="text-muted small mb-4">Accédez à vos commandes, adresses et panier sauvegardé.</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small rounded-3">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ form.email.label }}</label>
+            {{ form.email }}
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between">
+              <label class="form-label fw-semibold">{{ form.password.label }}</label>
+              <a href="{% url 'accounts:password_reset' %}" class="small text-primary">Mot de passe oublié ?</a>
+            </div>
+            {{ form.password }}
+          </div>
+          <div class="form-check mb-4">
+            {{ form.remember_me }}
+            <label class="form-check-label small" for="{{ form.remember_me.id_for_label }}">{{ form.remember_me.label }}</label>
+          </div>
+          <button type="submit" class="btn btn-se-primary w-100 py-2">Se connecter</button>
+        </form>
+        <hr class="my-4">
+        <p class="text-center small mb-0">Nouveau sur ShopEasy ? <a href="{% url 'accounts:register' %}" class="text-primary fw-bold">Créer un compte</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

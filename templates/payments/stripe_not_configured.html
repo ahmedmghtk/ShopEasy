@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Configuration Stripe requise — ShopEasy{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="se-card p-5 mx-auto" style="max-width: 660px;">
+    <span class="badge-promo mb-2 d-inline-block">Mode Test Stripe</span>
+    <h1 class="h4 fw-bold mb-3">Clés Stripe non configurées dans .env</h1>
+    <p class="small text-muted">Votre commande <strong>{{ order.order_number }}</strong> ({{ order.total_amount }} €) a bien été créée en base de données. Pour activer la redirection vers la page de paiement Stripe en mode test :</p>
+    <ol class="small text-muted mb-4">
+      <li>Ouvrez le fichier <code>.env</code> à la racine du projet.</li>
+      <li>Renseignez vos clés test <code>STRIPE_PUBLIC_KEY</code> (<code>pk_test_...</code>) et <code>STRIPE_SECRET_KEY</code> (<code>sk_test_...</code>).</li>
+      <li>Redémarrez le serveur Django et cliquez sur « Payer par Stripe » depuis le détail de votre commande.</li>
+    </ol>
+    <a href="{% url 'orders:detail' order.order_number %}" class="btn btn-se-primary">Voir ma commande</a>
+  </div>
+</div>
+{% endblock %}

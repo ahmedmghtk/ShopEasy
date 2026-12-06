@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Mes adresses — ShopEasy{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold mb-0">Mes adresses de livraison</h1>
+    <a href="{% url 'accounts:address_create' %}" class="btn btn-se-primary">+ Nouvelle adresse</a>
+  </div>
+  <div class="row g-4">
+    {% for addr in addresses %}
+    <div class="col-md-6">
+      <div class="se-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h2 class="h6 fw-bold mb-0">{{ addr.label }}</h2>
+          {% if addr.is_default %}<span class="badge bg-primary">Par défaut</span>{% endif %}
+        </div>
+        <p class="small text-muted mb-3">
+          {{ addr.full_name }}<br>
+          {{ addr.street_address }}{% if addr.apartment %}, {{ addr.apartment }}{% endif %}<br>
+          {{ addr.postal_code }} {{ addr.city }}, {{ addr.country }}<br>
+          Tél : {{ addr.phone }}
+        </p>
+        <div class="d-flex gap-2">
+          <a href="{% url 'accounts:address_edit' addr.pk %}" class="btn btn-outline-primary btn-sm rounded-pill">Modifier</a>
+          <form method="post" action="{% url 'accounts:address_delete' addr.pk %}" onsubmit="return confirm('Supprimer cette adresse ?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">Supprimer</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+      <div class="col-12"><div class="se-card p-5 text-center text-muted">Aucune adresse enregistrée pour le moment.</div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

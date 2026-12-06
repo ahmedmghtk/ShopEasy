@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Commande {{ order.order_number }} — ShopEasy{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Commande {{ order.order_number }}</h1>
+      <small class="text-muted">Passée le {{ order.created_at|date:"d/m/Y à H:i" }}</small>
+    </div>
+    <div class="d-flex gap-2">
+      {% if order.payment_method == 'stripe' and not order.is_paid and order.status != 'cancelled' %}
+        <a href="{% url 'payments:create_stripe_checkout' order.order_number %}" class="btn btn-se-primary">Payer par Stripe</a>
+      {% endif %}
+      {% if order.can_be_cancelled %}
+        <form method="post" action="{% url 'orders:cancel' order.order_number %}" onsubmit="return confirm('Confirmer l\'annulation de cette commande ?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger rounded-3">Annuler la commande</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Suivi visuel -->
+  <div class="se-card p-4 mb-4">
+    {% if order.status == 'cancelled' %}
+      <div class="alert alert-danger mb-0 rounded-3"><i class="fa-solid fa-ban me-2"></i>Cette commande a été annulée.</div>
+    {% else %}
+      <div class="se-timeline">
+        {% for code, label, icon in timeline_steps %}
+          <div class="se-step {% if forloop.counter0 < order.status_step_index %}done{% elif forloop.counter0 == order.status_step_index %}current{% endif %}">
+            <div class="se-step-dot"><i class="fa-solid {{ icon }}"></i></div>
+            <div class="small fw-semibold">{{ label }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="se-card p-4">
+        <h2 class="h5 fw-bold mb-3">Articles commandés</h2>
+        {% for item in order.items.all %}
+          <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}">
+            <div>
+              <a href="{{ item.product.get_absolute_url }}" class="fw-bold text-dark">{{ item.product_name }}</a>
+              <div class="small text-muted">{{ item.quantity }} × {{ item.unit_price }} €</div>
+            </div>
+            <div class="fw-bold">{{ item.line_total }} €</div>
+          </div>
+        {% endfor %}
+        <hr>
+        <div class="d-flex justify-content-between small mb-1"><span>Sous-total</span><span>{{ order.subtotal }} €</span></div>
+        <div class="d-flex justify-content-between small mb-2"><span>Livraison ({{ order.get_shipping_method_display }})</span><span>{{ order.shipping_cost }} €</span></div>
+        <div class="d-flex justify-content-between fs-5 fw-bold"><span>Total TTC</span><span>{{ order.total_amount }} €</span></div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="se-card p-4">
+        <h2 class="h6 fw-bold mb-2">Livraison</h2>
+        <p class="small text-muted mb-3">
+          {{ order.shipping_full_name }}<br>
+          {{ order.shipping_street }}{% if order.shipping_apartment %}, {{ order.shipping_apartment }}{% endif %}<br>
+          {{ order.shipping_postal_code }} {{ order.shipping_city }}, {{ order.shipping_country }}<br>
+          Tél : {{ order.shipping_phone }}
+        </p>
+        <h2 class="h6 fw-bold mb-2">Paiement</h2>
+        <p class="small text-muted mb-0">
+          {{ order.get_payment_method_display }}<br>
+          Statut : {% if order.is_paid %}<span class="badge bg-success">Payée</span>{% else %}<span class="badge bg-warning text-dark">En attente</span>{% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

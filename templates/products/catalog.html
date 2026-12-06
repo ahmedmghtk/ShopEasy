@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Catalogue — ShopEasy{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="row g-4">
+    <!-- Filtres -->
+    <aside class="col-lg-3">
+      <div class="se-card p-4 sticky-top" style="top: 90px;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-sliders me-2 text-primary"></i>Filtres</h2>
+          <a href="{% url 'products:catalog' %}" class="small text-muted">Réinitialiser</a>
+        </div>
+        <form method="get" action="{% url 'products:catalog' %}">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Recherche</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Nom, marque...">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Catégorie</label>
+            <select name="category" class="form-select form-select-sm">
+              <option value="">Toutes les catégories</option>
+              {% for c in categories %}
+                <option value="{{ c.slug }}" {% if active_category and active_category.pk == c.pk %}selected{% endif %}>{{ c.name }} ({{ c.product_count }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Marque</label>
+            <select name="brand" class="form-select form-select-sm">
+              <option value="">Toutes les marques</option>
+              {% for b in brands %}
+                <option value="{{ b.slug }}" {% if active_brand and active_brand.pk == b.pk %}selected{% endif %}>{{ b.name }} ({{ b.product_count }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Prix (€)</label>
+            <div class="d-flex gap-2">
+              <input type="number" name="min_price" value="{{ min_price }}" class="form-control form-control-sm" placeholder="Min" min="0">
+              <input type="number" name="max_price" value="{{ max_price }}" class="form-control form-control-sm" placeholder="Max" min="0">
+            </div>
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="in_stock" value="1" id="f_stock" {% if in_stock_only %}checked{% endif %}>
+            <label class="form-check-label small" for="f_stock">En stock uniquement</label>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="promo" value="1" id="f_promo" {% if promo_only %}checked{% endif %}>
+            <label class="form-check-label small" for="f_promo">En promotion uniquement</label>
+          </div>
+          <input type="hidden" name="sort" value="{{ sort }}">
+          <button type="submit" class="btn btn-se-primary w-100 btn-sm">Appliquer les filtres</button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Résultats -->
+    <div class="col-lg-9">
+      <div class="se-card p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <h1 class="h5 fw-bold mb-0">
+            {% if active_category %}{{ active_category.name }}{% elif query %}Résultats pour « {{ query }} »{% else %}Catalogue ShopEasy{% endif %}
+          </h1>
+          <small class="text-muted">{{ total_results }} produit{{ total_results|pluralize }} trouvé{{ total_results|pluralize }}</small>
+        </div>
+        <form method="get" class="d-flex align-items-center gap-2">
+          {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+          {% if active_category %}<input type="hidden" name="category" value="{{ active_category.slug }}">{% endif %}
+          {% if active_brand %}<input type="hidden" name="brand" value="{{ active_brand.slug }}">{% endif %}
+          {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+          {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+          {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
+          {% if promo_only %}<input type="hidden" name="promo" value="1">{% endif %}
+          <label class="small text-muted text-nowrap">Trier par :</label>
+          <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Nouveautés</option>
+            <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Popularité</option>
+            <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Prix croissant</option>
+            <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Prix décroissant</option>
+            <option value="rating" {% if sort == 'rating' %}selected{% endif %}>Mieux notés</option>
+          </select>
+        </form>
+      </div>
+
+      <div class="row g-4">
+        {% for product in page_obj %}
+          <div class="col-6 col-md-4">{% include "includes/product_card.html" %}</div>
+        {% empty %}
+          <div class="col-12">
+            <div class="se-card p-5 text-center">
+              <i class="fa-solid fa-magnifying-glass fa-2x text-muted mb-3"></i>
+              <h3 class="h5 fw-bold">Aucun produit ne correspond à vos critères</h3>
+              <a href="{% url 'products:catalog' %}" class="btn btn-se-primary mt-2">Voir tous les produits</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if page_obj.has_other_pages %}
+      <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&sort={{ sort }}">Précédent</a></li>
+          {% endif %}
+          <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&sort={{ sort }}">Suivant</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

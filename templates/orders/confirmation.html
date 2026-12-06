@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Commande confirmée — ShopEasy{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="se-card p-5 text-center mx-auto" style="max-width: 680px;">
+    <i class="fa-solid fa-circle-check fa-4x text-success mb-3"></i>
+    <h1 class="h3 fw-bold mb-2">Merci pour votre commande !</h1>
+    <p class="text-muted mb-4">Votre commande <strong>{{ order.order_number }}</strong> a été enregistrée avec succès.</p>
+    <div class="p-3 bg-light rounded-4 text-start small mb-4">
+      <div class="d-flex justify-content-between mb-1"><span>Statut :</span><span class="badge {{ order.status_badge_class }}">{{ order.get_status_display }}</span></div>
+      <div class="d-flex justify-content-between mb-1"><span>Paiement :</span><strong>{{ order.get_payment_method_display }} {% if order.is_paid %}(Payée){% endif %}</strong></div>
+      <div class="d-flex justify-content-between"><span>Total TTC :</span><strong>{{ order.total_amount }} €</strong></div>
+    </div>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a href="{% url 'orders:detail' order.order_number %}" class="btn btn-se-primary">Suivre ma commande</a>
+      <a href="{% url 'products:catalog' %}" class="btn btn-outline-secondary rounded-3">Retour à la boutique</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

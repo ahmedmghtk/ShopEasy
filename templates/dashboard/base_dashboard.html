@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Administration — ShopEasy{% endblock %}
+{% block content %}
+<div class="container-fluid px-lg-5">
+  <div class="row g-4">
+    <aside class="col-lg-2">
+      <div class="se-card p-3 sticky-top" style="top: 90px;">
+        <div class="fw-bold small text-uppercase text-muted px-2 mb-2">Admin ShopEasy</div>
+        <nav class="nav flex-column se-admin-nav small">
+          <a class="nav-link {% if request.resolver_match.url_name == 'overview' %}active{% endif %}" href="{% url 'dashboard:overview' %}"><i class="fa-solid fa-chart-line me-2"></i>Tableau de bord</a>
+          <a class="nav-link {% if 'product' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'dashboard:products' %}"><i class="fa-solid fa-box me-2"></i>Produits</a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'stocks' %}active{% endif %}" href="{% url 'dashboard:stocks' %}"><i class="fa-solid fa-warehouse me-2"></i>Stocks</a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'categories_brands' %}active{% endif %}" href="{% url 'dashboard:categories_brands' %}"><i class="fa-solid fa-tags me-2"></i>Catégories &amp; Marques</a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'orders' %}active{% endif %}" href="{% url 'dashboard:orders' %}"><i class="fa-solid fa-receipt me-2"></i>Commandes</a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'customers' %}active{% endif %}" href="{% url 'dashboard:customers' %}"><i class="fa-solid fa-users me-2"></i>Clients</a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'reviews' %}active{% endif %}" href="{% url 'dashboard:reviews' %}"><i class="fa-solid fa-star me-2"></i>Avis</a>
+        </nav>
+      </div>
+    </aside>
+    <div class="col-lg-10">
+      {% block dashboard_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

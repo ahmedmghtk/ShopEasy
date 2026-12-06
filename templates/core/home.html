@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}ShopEasy — Boutique en ligne moderne{% endblock %}
+
+{% block content %}
+<div class="container">
+  <!-- Hero -->
+  <section class="se-hero mb-5">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge-promo mb-3 d-inline-block"><i class="fa-solid fa-sparkles me-1"></i>Nouvelle Collection 2026</span>
+        <h1 class="se-hero-title mb-3">Le shopping nouvelle génération, simple et rapide.</h1>
+        <p class="lead text-light opacity-75 mb-4">Découvrez nos sélections High-Tech, Mode, Sport et Design avec livraison offerte dès 100 € et retours sous 30 jours.</p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{% url 'products:catalog' %}" class="btn btn-se-primary btn-lg px-4">Explorer le catalogue</a>
+          <a href="{% url 'products:catalog' %}?promo=1" class="btn btn-warning fw-bold btn-lg rounded-3 px-4 text-dark">Voir les promos</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="row g-3 text-center">
+          <div class="col-6">
+            <div class="p-3 rounded-4 bg-white bg-opacity-10">
+              <i class="fa-solid fa-truck-fast fa-2x text-warning mb-2"></i>
+              <div class="fw-bold">Livraison 24-48h</div>
+              <small class="opacity-75">Gratuite dès 100 €</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-4 bg-white bg-opacity-10">
+              <i class="fa-solid fa-lock fa-2x text-warning mb-2"></i>
+              <div class="fw-bold">Paiement sécurisé</div>
+              <small class="opacity-75">Stripe ou à la livraison</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-4 bg-white bg-opacity-10">
+              <i class="fa-solid fa-rotate-left fa-2x text-warning mb-2"></i>
+              <div class="fw-bold">Retours 30 jours</div>
+              <small class="opacity-75">Satisfait ou remboursé</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-4 bg-white bg-opacity-10">
+              <i class="fa-solid fa-star fa-2x text-warning mb-2"></i>
+              <div class="fw-bold">Avis vérifiés</div>
+              <small class="opacity-75">Clients authentiques</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Catégories -->
+  <section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h4 fw-bold mb-0">Explorer par catégorie</h2>
+      <a href="{% url 'products:catalog' %}" class="text-primary fw-semibold small">Tout voir <i class="fa-solid fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-3">
+      {% for cat in categories %}
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ cat.get_absolute_url }}" class="se-category-card h-100">
+          <div class="se-cat-icon"><i class="{{ cat.icon|default:'fa-solid fa-tag' }}"></i></div>
+          <div class="fw-bold small mb-1">{{ cat.name }}</div>
+          <div class="text-muted" style="font-size: 0.78rem;">{{ cat.product_count }} article{{ cat.product_count|pluralize }}</div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Produits mis en avant -->
+  <section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h4 fw-bold mb-0">Sélection du moment</h2>
+      <a href="{% url 'products:catalog' %}" class="text-primary fw-semibold small">Voir tout le catalogue <i class="fa-solid fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+      {% for product in featured_products %}
+        <div class="col-6 col-md-4 col-lg-3">{% include "includes/product_card.html" %}</div>
+      {% empty %}
+        <div class="col-12"><div class="se-card p-4 text-center text-muted">Aucun produit disponible. Exécutez <code>python manage.py seed_data</code>.</div></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Promotions -->
+  {% if promo_products %}
+  <section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h4 fw-bold mb-0"><span class="badge-promo me-2">OFFRES</span>Ventes Flash</h2>
+      <a href="{% url 'products:catalog' %}?promo=1" class="text-primary fw-semibold small">Toutes les promos <i class="fa-solid fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+      {% for product in promo_products %}
+        <div class="col-6 col-md-4 col-lg-3">{% include "includes/product_card.html" %}</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Meilleures ventes -->
+  {% if best_sellers %}
+  <section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h4 fw-bold mb-0">Meilleures ventes</h2>
+      <a href="{% url 'products:catalog' %}?sort=popular" class="text-primary fw-semibold small">Voir le classement <i class="fa-solid fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+      {% for product in best_sellers %}
+        <div class="col-6 col-md-4 col-lg-3">{% include "includes/product_card.html" %}</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

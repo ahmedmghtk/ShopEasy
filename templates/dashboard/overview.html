@@ -1,0 +1,69 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<h1 class="h3 fw-bold mb-4">Tableau de bord</h1>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="se-card p-4"><div class="small text-muted">Chiffre d'affaires</div><div class="fs-3 fw-bold text-primary">{{ revenue }} €</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="se-card p-4"><div class="small text-muted">Commandes</div><div class="fs-3 fw-bold">{{ total_orders }}</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="se-card p-4"><div class="small text-muted">Articles vendus</div><div class="fs-3 fw-bold">{{ total_sales_units }}</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="se-card p-4"><div class="small text-muted">Clients inscrits</div><div class="fs-3 fw-bold">{{ total_customers }}</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="se-card p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">Produits les plus vendus</h2>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Produit</th><th>Prix</th><th>Ventes</th><th>Stock</th></tr></thead>
+          <tbody>
+            {% for p in top_products %}
+            <tr>
+              <td class="fw-semibold">{{ p.name }}</td>
+              <td>{{ p.effective_price }} €</td>
+              <td><span class="badge bg-primary">{{ p.sales_count }}</span></td>
+              <td>{{ p.stock }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="se-card p-4">
+      <h2 class="h6 fw-bold mb-3">Dernières commandes</h2>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>N°</th><th>Client</th><th>Total</th><th>Statut</th></tr></thead>
+          <tbody>
+            {% for o in recent_orders %}
+            <tr>
+              <td class="fw-bold">{{ o.order_number }}</td>
+              <td class="small">{{ o.user.email }}</td>
+              <td>{{ o.total_amount }} €</td>
+              <td><span class="badge {{ o.status_badge_class }}">{{ o.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-muted text-center py-3">Aucune commande.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="se-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold text-danger mb-0"><i class="fa-solid fa-triangle-exclamation me-2"></i>Alertes stock faible (≤ {{ low_stock_threshold }})</h2>
+        <a href="{% url 'dashboard:stocks' %}" class="small text-primary">Gérer</a>
+      </div>
+      {% for p in low_stock_products %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+          <span><strong>{{ p.name }}</strong><br><span class="text-muted">{{ p.sku }}</span></span>
+          <span class="badge {% if p.stock == 0 %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ p.stock }} en stock</span>
+        </div>
+      {% empty %}
+        <p class="small text-success mb-0">Aucune alerte de stock faible.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

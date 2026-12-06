@@ -1,0 +1,26 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<h1 class="h3 fw-bold mb-4">{{ title }}</h1>
+<div class="se-card p-4">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="row g-3">
+      {% for field in form %}
+        <div class="{% if field.name in 'description,short_description,main_image' %}col-12{% else %}col-md-6{% endif %}">
+          {% if field.field.widget.input_type == 'checkbox' %}
+            <div class="form-check mt-2">{{ field }} <label class="form-check-label fw-semibold">{{ field.label }}</label></div>
+          {% else %}
+            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            <div class="text-danger small">{{ field.errors }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-se-primary">Enregistrer</button>
+      <a href="{% url 'dashboard:products' %}" class="btn btn-light">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

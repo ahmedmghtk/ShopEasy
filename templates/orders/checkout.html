@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Validation de commande — ShopEasy{% endblock %}
+{% block content %}
+<div class="container">
+  <h1 class="h3 fw-bold mb-4">Finaliser ma commande</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.idempotency_key }}
+    <div class="row g-4">
+      <div class="col-lg-8">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger rounded-4">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <!-- 1. Adresse -->
+        <div class="se-card p-4 mb-4">
+          <h2 class="h5 fw-bold mb-3"><span class="badge bg-primary rounded-pill me-2">1</span>Adresse de livraison</h2>
+          {% if addresses %}
+            <div class="mb-3">
+              {% for radio in form.address_id %}
+                <div class="form-check p-3 border rounded-3 mb-2">
+                  {{ radio.tag }}
+                  <label class="form-check-label ms-2 small fw-semibold" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <div class="form-check mb-3">
+            {{ form.use_new_address }}
+            <label class="form-check-label fw-semibold small" for="{{ form.use_new_address.id_for_label }}">{{ form.use_new_address.label }}</label>
+          </div>
+          <div id="se-new-address-box" class="p-3 bg-light rounded-4">
+            <div class="row g-3">
+              <div class="col-md-6"><label class="form-label small fw-semibold">Nom complet</label>{{ form.shipping_full_name }}<div class="text-danger small">{{ form.shipping_full_name.errors }}</div></div>
+              <div class="col-md-6"><label class="form-label small fw-semibold">Téléphone</label>{{ form.shipping_phone }}<div class="text-danger small">{{ form.shipping_phone.errors }}</div></div>
+              <div class="col-md-8"><label class="form-label small fw-semibold">Adresse</label>{{ form.shipping_street }}<div class="text-danger small">{{ form.shipping_street.errors }}</div></div>
+              <div class="col-md-4"><label class="form-label small fw-semibold">Complément</label>{{ form.shipping_apartment }}</div>
+              <div class="col-md-4"><label class="form-label small fw-semibold">Code postal</label>{{ form.shipping_postal_code }}<div class="text-danger small">{{ form.shipping_postal_code.errors }}</div></div>
+              <div class="col-md-4"><label class="form-label small fw-semibold">Ville</label>{{ form.shipping_city }}<div class="text-danger small">{{ form.shipping_city.errors }}</div></div>
+              <div class="col-md-4"><label class="form-label small fw-semibold">Pays</label>{{ form.shipping_country }}</div>
+              <div class="col-12"><div class="form-check">{{ form.save_address }} <label class="form-check-label small">{{ form.save_address.label }}</label></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Mode de livraison -->
+        <div class="se-card p-4 mb-4">
+          <h2 class="h5 fw-bold mb-3"><span class="badge bg-primary rounded-pill me-2">2</span>Mode de livraison</h2>
+          {% for radio in form.shipping_method %}
+            <div class="form-check p-3 border rounded-3 mb-2">
+              {{ radio.tag }}
+              <label class="form-check-label ms-2 fw-semibold small" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+            </div>
+          {% endfor %}
+          <div class="mt-3">
+            <label class="form-label small fw-semibold">{{ form.notes.label }}</label>
+            {{ form.notes }}
+          </div>
+        </div>
+
+        <!-- 3. Mode de paiement -->
+        <div class="se-card p-4">
+          <h2 class="h5 fw-bold mb-3"><span class="badge bg-primary rounded-pill me-2">3</span>Mode de paiement</h2>
+          {% for radio in form.payment_method %}
+            <div class="form-check p-3 border rounded-3 mb-2">
+              {{ radio.tag }}
+              <label class="form-check-label ms-2 fw-semibold small" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+            </div>
+          {% endfor %}
+          <small class="text-muted"><i class="fa-solid fa-shield-halved text-success me-1"></i>Aucune donnée bancaire n'est stockée sur nos serveurs.</small>
+        </div>
+      </div>
+
+      <!-- Résumé -->
+      <div class="col-lg-4">
+        <div class="se-card p-4 sticky-top" style="top: 90px;">
+          <h2 class="h5 fw-bold mb-3">Votre commande</h2>
+          {% for item in items %}
+            <div class="d-flex justify-content-between small mb-2">
+              <span>{{ item.quantity }} × {{ item.product.name|truncatechars:26 }}</span>
+              <span class="fw-semibold">{{ item.line_total }} €</span>
+            </div>
+          {% endfor %}
+          <hr>
+          <div class="d-flex justify-content-between small mb-2">
+            <span class="text-muted">Sous-total</span>
+            <span class="fw-semibold">{{ subtotal }} €</span>
+          </div>
+          <div class="d-flex justify-content-between small mb-3">
+            <span class="text-muted">Livraison</span>
+            <span id="se-checkout-shipping" class="fw-semibold">{% if standard_cost == 0 %}Gratuite{% else %}{{ standard_cost }} €{% endif %}</span>
+          </div>
+          <div class="d-flex justify-content-between fs-5 fw-bold mb-4">
+            <span>Total TTC</span>
+            <span id="se-checkout-total" data-subtotal="{{ subtotal }}" data-standard="{{ standard_cost }}" data-express="{{ express_cost }}">{{ subtotal }} €</span>
+          </div>
+          <button type="submit" class="btn btn-se-primary w-100 btn-lg">Confirmer la commande</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

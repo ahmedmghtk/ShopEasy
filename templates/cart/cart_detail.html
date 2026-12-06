@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Mon panier — ShopEasy{% endblock %}
+{% block content %}
+<div class="container">
+  <h1 class="h3 fw-bold mb-4">Mon panier</h1>
+  {% if items %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="se-card p-3 p-md-4">
+        {% for item in items %}
+        <div class="row align-items-center g-3 py-3 {% if not forloop.last %}border-bottom{% endif %}">
+          <div class="col-3 col-sm-2">
+            <a href="{{ item.product.get_absolute_url }}">
+              {% if item.product.main_image %}
+                <img src="{{ item.product.main_image.url }}" class="img-fluid rounded-3" alt="{{ item.product.name }}">
+              {% endif %}
+            </a>
+          </div>
+          <div class="col-9 col-sm-4">
+            <a href="{{ item.product.get_absolute_url }}" class="fw-bold d-block text-dark">{{ item.product.name }}</a>
+            <small class="text-muted">{{ item.product.brand.name }} · {{ item.unit_price }} € / unité</small>
+            <div class="small text-success">Stock : {{ item.product.stock }}</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <form method="post" action="{% url 'cart:update' item.pk %}" class="d-flex gap-1">
+              {% csrf_token %}
+              <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="form-control form-control-sm text-center" style="width: 68px;">
+              <button type="submit" class="btn btn-outline-primary btn-sm" title="Mettre à jour"><i class="fa-solid fa-rotate"></i></button>
+            </form>
+          </div>
+          <div class="col-4 col-sm-2 text-end fw-bold">{{ item.line_total }} €</div>
+          <div class="col-2 col-sm-1 text-end">
+            <form method="post" action="{% url 'cart:remove' item.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-link text-danger p-0" title="Supprimer"><i class="fa-solid fa-trash-can"></i></button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="se-card p-4">
+        <h2 class="h5 fw-bold mb-3">Récapitulatif</h2>
+        {% if remaining_for_free > 0 %}
+          <div class="alert alert-info small rounded-3 py-2">
+            Ajoutez <strong>{{ remaining_for_free }} €</strong> pour bénéficier de la livraison standard offerte !
+          </div>
+        {% else %}
+          <div class="alert alert-success small rounded-3 py-2">
+            <i class="fa-solid fa-check-circle me-1"></i>Vous bénéficiez de la livraison standard gratuite !
+          </div>
+        {% endif %}
+        <div class="d-flex justify-content-between small mb-2">
+          <span class="text-muted">Sous-total</span>
+          <span class="fw-semibold">{{ subtotal }} €</span>
+        </div>
+        <div class="d-flex justify-content-between small mb-3">
+          <span class="text-muted">Livraison estimée</span>
+          <span class="fw-semibold">{% if shipping_estimate == 0 %}Gratuite{% else %}{{ shipping_estimate }} €{% endif %}</span>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between fs-5 fw-bold mb-4">
+          <span>Total estimé</span>
+          <span>{{ estimated_total }} €</span>
+        </div>
+        <a href="{% url 'orders:checkout' %}" class="btn btn-se-primary w-100 btn-lg">Valider mon panier</a>
+        <a href="{% url 'products:catalog' %}" class="btn btn-link w-100 small mt-2 text-muted">Continuer mes achats</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="se-card p-5 text-center">
+    <i class="fa-solid fa-cart-shopping fa-3x text-muted mb-3"></i>
+    <h2 class="h4 fw-bold">Votre panier est vide</h2>
+    <p class="text-muted small mb-4">Explorez notre catalogue pour découvrir nos nouveautés et offres flash.</p>
+    <a href="{% url 'products:catalog' %}" class="btn btn-se-primary px-4">Découvrir le catalogue</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

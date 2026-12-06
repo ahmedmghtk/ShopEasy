@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — ShopEasy{% endblock %}
+{% block content %}
+<div class="container">
+  <nav aria-label="breadcrumb" class="mb-3 small">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Accueil</a></li>
+      <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a></li>
+      <li class="breadcrumb-item active">{{ product.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="se-card p-4 p-md-5 mb-5">
+    <div class="row g-5">
+      <!-- Galerie -->
+      <div class="col-lg-6">
+        <div class="rounded-4 overflow-hidden bg-light mb-3" style="aspect-ratio: 1/1;">
+          {% if product.main_image %}
+            <img id="se-main-product-image" src="{{ product.main_image.url }}" alt="{{ product.name }}" class="w-100 h-100 object-fit-cover">
+          {% endif %}
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          {% if product.main_image %}
+            <img src="{{ product.main_image.url }}" data-src="{{ product.main_image.url }}" class="se-thumb active" alt="Principale">
+          {% endif %}
+          {% for img in product.gallery.all %}
+            <img src="{{ img.image.url }}" data-src="{{ img.image.url }}" class="se-thumb" alt="{{ img.alt_text }}">
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Infos produit -->
+      <div class="col-lg-6">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge bg-light text-primary border">{{ product.brand.name }}</span>
+          <span class="small text-muted">Réf. {{ product.sku }}</span>
+        </div>
+        <h1 class="h2 fw-bold mb-2">{{ product.name }}</h1>
+        <div class="d-flex align-items-center gap-2 mb-3 small">
+          <span class="text-warning fw-bold"><i class="fa-solid fa-star"></i> {{ product.average_rating }}/5</span>
+          <span class="text-muted">({{ product.review_count }} avis vérifié{{ product.review_count|pluralize }})</span>
+        </div>
+
+        <div class="d-flex align-items-baseline gap-3 mb-3">
+          <span class="fs-2 fw-bold text-dark">{{ product.effective_price }} €</span>
+          {% if product.is_on_sale %}
+            <span class="fs-5 text-muted text-decoration-line-through">{{ product.price }} €</span>
+            <span class="badge-promo">-{{ product.discount_percent }}%</span>
+          {% endif %}
+        </div>
+
+        <p class="text-muted mb-4">{{ product.short_description }}</p>
+
+        <div class="mb-4">
+          {% if product.stock > 5 %}
+            <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill"><i class="fa-solid fa-check me-1"></i>En stock ({{ product.stock }} disponibles)</span>
+          {% elif product.stock > 0 %}
+            <span class="badge bg-warning-subtle text-dark px-3 py-2 rounded-pill"><i class="fa-solid fa-triangle-exclamation me-1"></i>Plus que {{ product.stock }} en stock !</span>
+          {% else %}
+            <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill"><i class="fa-solid fa-xmark me-1"></i>Rupture de stock</span>
+          {% endif %}
+        </div>
+
+        {% if product.in_stock %}
+        <form method="post" action="{% url 'cart:add' product.pk %}" class="d-flex gap-3 align-items-center mb-4">
+          {% csrf_token %}
+          <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-control text-center fw-bold" style="width: 90px;">
+          <button type="submit" class="btn btn-se-primary btn-lg flex-grow-1">
+            <i class="fa-solid fa-cart-plus me-2"></i>Ajouter au panier
+          </button>
+        </form>
+        {% endif %}
+
+        <div class="border-top pt-3">
+          <h2 class="h6 fw-bold mb-2">Description détaillée</h2>
+          <div class="small text-muted" style="white-space: pre-line;">{{ product.description }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Avis clients -->
+  <section class="se-card p-4 p-md-5 mb-5">
+    <h2 class="h4 fw-bold mb-4">Avis clients ({{ product.review_count }})</h2>
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="p-4 bg-light rounded-4 text-center mb-3">
+          <div class="display-5 fw-bold">{{ product.average_rating }}</div>
+          <div class="text-warning mb-1"><i class="fa-solid fa-star"></i> / 5</div>
+          <small class="text-muted">Basé sur {{ product.review_count }} avis</small>
+        </div>
+        {% for row in rating_breakdown %}
+          <div class="d-flex align-items-center gap-2 mb-2 small">
+            <span style="width: 45px;">{{ row.star }} ★</span>
+            <div class="progress flex-grow-1" style="height: 8px;"><div class="progress-bar bg-warning" style="width: {{ row.percent }}%;"></div></div>
+            <span class="text-muted" style="width: 28px;">{{ row.count }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="col-lg-8">
+        {% if can_review %}
+          <form method="post" action="{% url 'reviews:create' product.pk %}" class="p-4 bg-light rounded-4 mb-4">
+            {% csrf_token %}
+            <h3 class="h6 fw-bold mb-3">Donner votre avis vérifié</h3>
+            <div class="row g-3">
+              <div class="col-md-4"><label class="form-label small fw-semibold">Note</label>{{ review_form.rating }}</div>
+              <div class="col-md-8"><label class="form-label small fw-semibold">Titre</label>{{ review_form.title }}</div>
+              <div class="col-12"><label class="form-label small fw-semibold">Commentaire</label>{{ review_form.comment }}</div>
+            </div>
+            <button type="submit" class="btn btn-se-primary btn-sm mt-3">Publier mon avis</button>
+          </form>
+        {% else %}
+          <div class="alert alert-light border rounded-4 small mb-4"><i class="fa-solid fa-circle-info text-primary me-2"></i>{{ review_reason }}</div>
+        {% endif %}
+
+        {% for rev in reviews %}
+          <div class="border-bottom pb-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong>{{ rev.user.display_name }}</strong>
+              <small class="text-muted">{{ rev.created_at|date:"d/m/Y" }}</small>
+            </div>
+            <div class="text-warning small mb-1">{% for i in "12345" %}{% if forloop.counter <= rev.rating %}<i class="fa-solid fa-star"></i>{% else %}<i class="fa-regular fa-star"></i>{% endif %}{% endfor %}</div>
+            {% if rev.title %}<div class="fw-semibold small mb-1">{{ rev.title }}</div>{% endif %}
+            <p class="small text-muted mb-0">{{ rev.comment }}</p>
+          </div>
+        {% empty %}
+          <p class="text-muted small">Aucun avis pour ce produit pour le moment.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Produits similaires -->
+  {% if related_products %}
+  <section class="mb-4">
+    <h2 class="h4 fw-bold mb-3">Vous aimerez aussi</h2>
+    <div class="row g-4">
+      {% for product in related_products %}
+        <div class="col-6 col-md-3">{% include "includes/product_card.html" %}</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Inscription — ShopEasy{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="se-card p-4 p-md-5">
+        <h1 class="h3 fw-bold mb-1">Créer un compte</h1>
+        <p class="text-muted small mb-4">Rejoignez ShopEasy en moins d'une minute.</p>
+        <form method="post">
+          {% csrf_token %}
+          {% if form.errors %}
+            <div class="alert alert-danger small rounded-3">Veuillez corriger les erreurs ci-dessous.</div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Prénom</label>
+              {{ form.first_name }}
+              <div class="text-danger small">{{ form.first_name.errors }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Nom</label>
+              {{ form.last_name }}
+              <div class="text-danger small">{{ form.last_name.errors }}</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Adresse e-mail</label>
+              {{ form.email }}
+              <div class="text-danger small">{{ form.email.errors }}</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Téléphone</label>
+              {{ form.phone }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Mot de passe</label>
+              {{ form.password1 }}
+              <div class="text-danger small">{{ form.password1.errors }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Confirmation</label>
+              {{ form.password2 }}
+              <div class="text-danger small">{{ form.password2.errors }}</div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-se-primary w-100 py-2 mt-4">Créer mon compte</button>
+        </form>
+        <hr class="my-4">
+        <p class="text-center small mb-0">Déjà inscrit ? <a href="{% url 'accounts:login' %}" class="text-primary fw-bold">Se connecter</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
