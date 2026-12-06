@@ -7,7 +7,7 @@
   <title>{% block title %}ShopEasy — Boutique E-Commerce Moderne{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
   <link href="{% static 'css/style.css' %}" rel="stylesheet">
@@ -16,8 +16,8 @@
 <body>
   <div class="se-topbar py-2">
     <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <div><i class="fa-solid fa-truck-fast me-1 text-warning"></i> Livraison standard <strong>offerte dès 100 € d'achat</strong></div>
-      <div class="d-none d-md-flex gap-3">
+      <div><i class="fa-solid fa-truck-fast me-2 text-warning"></i>Livraison standard <strong>offerte dès 100 € d'achat</strong></div>
+      <div class="d-none d-md-flex gap-4">
         <a href="{% url 'core:about' %}">À propos</a>
         <a href="{% url 'core:contact' %}">Support &amp; Contact</a>
       </div>
@@ -37,12 +37,12 @@
       </form>
 
       <div class="d-flex align-items-center gap-2 ms-auto">
-        <a href="{% url 'products:catalog' %}" class="btn btn-light rounded-pill fw-semibold d-none d-md-inline-flex align-items-center gap-1">
-          <i class="fa-solid fa-grid-2"></i> Catalogue
+        <a href="{% url 'products:catalog' %}" class="btn btn-light rounded-pill px-3 d-none d-md-inline-flex align-items-center gap-2 small">
+          <i class="fa-solid fa-layer-group"></i> Catalogue
         </a>
 
-        <a href="{% url 'cart:detail' %}" class="btn btn-light rounded-pill position-relative fw-semibold">
-          <i class="fa-solid fa-cart-shopping text-primary"></i>
+        <a href="{% url 'cart:detail' %}" class="btn btn-light rounded-pill px-3 position-relative small">
+          <i class="fa-solid fa-bag-shopping text-primary"></i>
           <span class="d-none d-sm-inline ms-1">Panier</span>
           <span id="se-cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary {% if not cart_count %}d-none{% endif %}">
             {{ cart_count|default:0 }}
@@ -51,10 +51,10 @@
 
         {% if user.is_authenticated %}
           <div class="dropdown">
-            <button class="btn btn-se-navy rounded-pill dropdown-toggle py-2 px-3" data-bs-toggle="dropdown">
+            <button class="btn btn-se-navy rounded-pill dropdown-toggle py-2 px-3 small" data-bs-toggle="dropdown">
               <i class="fa-regular fa-user me-1"></i> {{ user.display_name|truncatechars:14 }}
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 mt-2">
+            <ul class="dropdown-menu dropdown-menu-end mt-2">
               <li><a class="dropdown-item py-2" href="{% url 'accounts:profile' %}"><i class="fa-regular fa-id-card me-2 text-primary"></i>Mon profil</a></li>
               <li><a class="dropdown-item py-2" href="{% url 'orders:list' %}"><i class="fa-solid fa-box me-2 text-primary"></i>Mes commandes</a></li>
               <li><a class="dropdown-item py-2" href="{% url 'accounts:address_list' %}"><i class="fa-solid fa-location-dot me-2 text-primary"></i>Mes adresses</a></li>
@@ -72,8 +72,8 @@
             </ul>
           </div>
         {% else %}
-          <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary rounded-pill fw-semibold">Connexion</a>
-          <a href="{% url 'accounts:register' %}" class="btn btn-se-primary rounded-pill d-none d-sm-inline-block">S'inscrire</a>
+          <a href="{% url 'accounts:login' %}" class="btn btn-light rounded-pill px-3 small">Connexion</a>
+          <a href="{% url 'accounts:register' %}" class="btn btn-se-primary rounded-pill px-3 py-2 small d-none d-sm-inline-block">S'inscrire</a>
         {% endif %}
       </div>
     </div>
@@ -81,7 +81,7 @@
 
   {% if nav_categories %}
   <div class="se-cat-strip">
-    <div class="container py-1 d-flex align-items-center gap-1">
+    <div class="container py-2 d-flex align-items-center gap-2">
       <a class="se-cat-link text-primary" href="{% url 'products:catalog' %}?promo=1"><i class="fa-solid fa-bolt text-warning me-1"></i>Promotions</a>
       {% for cat in nav_categories %}
         <a class="se-cat-link" href="{{ cat.get_absolute_url }}">{{ cat.name }}</a>
@@ -93,7 +93,7 @@
   {% if messages %}
   <div class="container mt-3">
     {% for message in messages %}
-      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show rounded-4 shadow-sm border-0">
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show rounded-4 shadow-sm border-0 small fw-medium">
         {{ message }}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
       </div>
@@ -101,22 +101,22 @@
   </div>
   {% endif %}
 
-  <main class="py-4">
+  <main class="py-4 py-lg-5">
     {% block content %}{% endblock %}
   </main>
 
   <footer class="se-footer py-5">
     <div class="container">
-      <div class="row g-4">
+      <div class="row g-4 g-lg-5">
         <div class="col-lg-4">
           <div class="d-flex align-items-center gap-2 mb-3">
             <span class="se-brand-icon"><i class="fa-solid fa-bag-shopping"></i></span>
-            <span class="fs-4 fw-bold text-white">Shop<span class="text-primary">Easy</span></span>
+            <span class="fs-4 fw-bold text-white" style="font-family: var(--se-font-display);">Shop<span class="text-primary">Easy</span></span>
           </div>
           <p class="small mb-0">Votre boutique e-commerce moderne : technologie, mode, sport et design sélectionnés avec soin. Paiement sécurisé et livraison rapide.</p>
         </div>
         <div class="col-6 col-lg-2">
-          <h6 class="text-white fw-bold mb-3">Boutique</h6>
+          <h6 class="mb-3">Boutique</h6>
           <ul class="list-unstyled small d-grid gap-2">
             <li><a href="{% url 'products:catalog' %}">Tous les produits</a></li>
             <li><a href="{% url 'products:catalog' %}?promo=1">Promotions</a></li>
@@ -124,7 +124,7 @@
           </ul>
         </div>
         <div class="col-6 col-lg-3">
-          <h6 class="text-white fw-bold mb-3">Mon compte</h6>
+          <h6 class="mb-3">Mon compte</h6>
           <ul class="list-unstyled small d-grid gap-2">
             <li><a href="{% url 'accounts:profile' %}">Profil</a></li>
             <li><a href="{% url 'orders:list' %}">Suivi de commande</a></li>
@@ -132,7 +132,7 @@
           </ul>
         </div>
         <div class="col-lg-3">
-          <h6 class="text-white fw-bold mb-3">Informations</h6>
+          <h6 class="mb-3">Informations</h6>
           <ul class="list-unstyled small d-grid gap-2">
             <li><a href="{% url 'core:about' %}">À propos de ShopEasy</a></li>
             <li><a href="{% url 'core:contact' %}">Nous contacter</a></li>
@@ -140,7 +140,7 @@
           </ul>
         </div>
       </div>
-      <hr class="border-secondary my-4">
+      <hr class="border-secondary opacity-25 my-4">
       <div class="d-flex justify-content-between flex-wrap gap-2 small">
         <span>© 2026 ShopEasy. Tous droits réservés.</span>
         <span>Développé avec Python &amp; Django</span>
