@@ -95,14 +95,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const shippingDisplay = document.getElementById("se-checkout-shipping");
   const totalDisplay = document.getElementById("se-checkout-total");
   if (shippingRadios.length && shippingDisplay && totalDisplay) {
-    const subtotal = parseFloat(totalDisplay.dataset.subtotal || "0");
-    const stdCost = parseFloat(totalDisplay.dataset.standard || "0");
-    const expCost = parseFloat(totalDisplay.dataset.express || "0");
+    const parseDecimal = (val) => parseFloat(String(val || "0").replace(",", ".")) || 0;
+    const formatEuro = (val) => `${val.toFixed(2).replace(".", ",")} €`;
+    const subtotal = parseDecimal(totalDisplay.dataset.subtotal);
+    const stdCost = parseDecimal(totalDisplay.dataset.standard);
+    const expCost = parseDecimal(totalDisplay.dataset.express);
     const updateTotals = () => {
       const checked = document.querySelector('input[name="shipping_method"]:checked');
       const cost = checked && checked.value === "express" ? expCost : stdCost;
-      shippingDisplay.textContent = cost === 0 ? "Gratuite" : `${cost.toFixed(2)} €`;
-      totalDisplay.textContent = `${(subtotal + cost).toFixed(2)} €`;
+      shippingDisplay.textContent = cost === 0 ? "Gratuite" : formatEuro(cost);
+      totalDisplay.textContent = formatEuro(subtotal + cost);
     };
     shippingRadios.forEach((r) => r.addEventListener("change", updateTotals));
     updateTotals();

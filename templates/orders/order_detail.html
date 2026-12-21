@@ -43,7 +43,12 @@
         {% for item in order.items.all %}
           <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}">
             <div>
-              <a href="{{ item.product.get_absolute_url }}" class="fw-bold text-dark">{{ item.product_name }}</a>
+              {% if item.product.is_active %}
+                <a href="{{ item.product.get_absolute_url }}" class="fw-bold text-dark">{{ item.product_name }}</a>
+              {% else %}
+                <span class="fw-bold text-dark">{{ item.product_name }}</span>
+                <span class="badge bg-secondary-subtle text-secondary ms-1">Indisponible</span>
+              {% endif %}
               <div class="small text-muted">{{ item.quantity }} × {{ item.unit_price }} €</div>
             </div>
             <div class="fw-bold">{{ item.line_total }} €</div>

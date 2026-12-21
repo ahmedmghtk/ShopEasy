@@ -50,12 +50,20 @@ def catalog_view(request):
     max_price = request.GET.get("max_price", "").strip()
     if min_price:
         try:
-            products = products.filter(effective_price_db__gte=Decimal(min_price))
+            min_val = Decimal(min_price.replace(",", "."))
+            if min_val >= 0:
+                products = products.filter(effective_price_db__gte=min_val)
+            else:
+                min_price = ""
         except InvalidOperation:
             min_price = ""
     if max_price:
         try:
-            products = products.filter(effective_price_db__lte=Decimal(max_price))
+            max_val = Decimal(max_price.replace(",", "."))
+            if max_val >= 0:
+                products = products.filter(effective_price_db__lte=max_val)
+            else:
+                max_price = ""
         except InvalidOperation:
             max_price = ""
 

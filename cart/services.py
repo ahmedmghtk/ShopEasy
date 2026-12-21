@@ -62,6 +62,10 @@ def update_cart_item(request, item_id: int, quantity: int) -> tuple[bool, str]:
         name = item.product.name
         item.delete()
         return True, f"« {name} » retiré du panier."
+    if not item.product.is_active:
+        name = item.product.name
+        item.delete()
+        return False, f"« {name} » n'est plus disponible et a été retiré du panier."
     if quantity > item.product.stock:
         return False, f"Stock insuffisant : maximum {item.product.stock} exemplaire(s) disponible(s)."
     item.quantity = quantity

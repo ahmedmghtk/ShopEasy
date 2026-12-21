@@ -1,0 +1,35 @@
+databases:
+  - name: shopeasy-db
+    plan: free
+    databaseName: shopeasy
+    user: shopeasy_user
+
+services:
+  - type: web
+    name: shopeasy
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn shopeasy.wsgi:application --bind 0.0.0.0:$PORT"
+    healthCheckPath: "/health/"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shopeasy-db
+          property: connectionString
+      - key: SERVE_MEDIA
+        value: "True"
+      - key: AUTO_SEED_DATA
+        value: "True"
+      - key: STRIPE_PUBLIC_KEY
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false

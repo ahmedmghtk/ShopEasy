@@ -384,3 +384,145 @@ class ShopEasyFullStackTests(TestCase):
             text = (base_dir / rel).read_text(encoding="utf-8")
             self.assertNotIn("<<<<<<<", text, msg=f"Conflit restant dans {rel}")
             self.assertNotIn(">>>>>>>", text, msg=f"Conflit restant dans {rel}")
+
+    def test_health_check_endpoint(self):
+        resp = self.client.get(reverse("health"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"status": "ok", "service": "ShopEasy"})
+
+    def test_catalog_price_filter_accepts_french_comma_and_ignores_negative(self):
+        resp_comma = self.client.get(reverse("products:catalog"), {"min_price": "149,50", "max_price": "150,50"})
+        self.assertEqual(resp_comma.status_code, 200)
+        self.assertContains(resp_comma, "Casque Pro")
+
+        resp_neg = self.client.get(reverse("products:catalog"), {"min_price": "-10"})
+        self.assertEqual(resp_neg.status_code, 200)
+        self.assertContains(resp_neg, "Casque Pro")
+
+    def test_checkout_data_attributes_use_dot_decimals(self):
+        self.client.force_login(self.user)
+        # Prix unitaire = 150.00 -> livraison standard gratuite (0.00), express = 14.90
+        self.client.post(reverse("cart:add", args=[self.product.pk]), {"quantity": 1})
+        resp = self.client.get(reverse("orders:checkout"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'data-subtotal="150.00"')
+        self.assertContains(resp, 'data-standard="0.00"')
+        self.assertContains(resp, 'data-express="14.90"')
+
+    def test_cart_update_removes_deactivated_product_and_remove_works(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("cart:add", args=[self.product.pk]), {"quantity": 1})
+        item = CartItem.objects.get(cart__user=self.user, product=self.product)
+
+        # Désactivation du produit -> mise à jour refuse et retire l'article
+        self.product.is_active = False
+        self.product.save(update_fields=["is_active"])
+        self.client.post(reverse("cart:update", args=[item.pk]), {"quantity": 2})
+        self.assertFalse(CartItem.objects.filter(pk=item.pk).exists())
+
+        # Réactivation -> ajout puis suppression explicite
+        self.product.is_active = True
+        self.product.save(update_fields=["is_active"])
+        self.client.post(reverse("cart:add", args=[self.product.pk]), {"quantity": 1})
+        item2 = CartItem.objects.get(cart__user=self.user, product=self.product)
+        self.client.post(reverse("cart:remove", args=[item2.pk]))
+        self.assertFalse(CartItem.objects.filter(pk=item2.pk).exists())
+
+    def test_order_detail_handles_deactivated_product_without_broken_link(self):
+        order = Order.objects.create(
+            user=self.user,
+            status=Order.STATUS_DELIVERED,
+            shipping_full_name="Alice Dupont",
+            shipping_phone="0600000000",
+            shipping_street="10 Rue de Rivoli",
+            shipping_city="Paris",
+            shipping_postal_code="75001",
+            subtotal=Decimal("150.00"),
+            total_amount=Decimal("150.00"),
+        )
+        OrderItem.objects.create(
+            order=order, product=self.product, product_name=self.product.name,
+            unit_price=Decimal("150.00"), quantity=1, line_total=Decimal("150.00"),
+        )
+        self.product.is_active = False
+        self.product.save(update_fields=["is_active"])
+
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("orders:detail", args=[order.order_number]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Indisponible")
+        self.assertNotContains(resp, self.product.get_absolute_url())
+
+    def test_logout_requires_post_and_clears_session(self):
+        self.client.force_login(self.user)
+        resp_get = self.client.get(reverse("accounts:logout"))
+        self.assertEqual(resp_get.status_code, 405)
+        resp_post = self.client.post(reverse("accounts:logout"))
+        self.assertRedirects(resp_post, reverse("core:home"))
+        # Utilisateur déconnecté -> accès au profil redirige vers login
+        self.assertEqual(self.client.get(reverse("accounts:profile")).status_code, 302)
+
+    def test_address_crud_and_default_reassignment(self):
+        self.client.force_login(self.user)
+        resp_add = self.client.post(
+            reverse("accounts:address_create"),
+            {
+                "label": "Bureau",
+                "full_name": "Alice Dupont",
+                "phone": "0611111111",
+                "street_address": "5 Avenue Jean Jaurès",
+                "apartment": "",
+                "city": "Lyon",
+                "postal_code": "69007",
+                "country": "France",
+                "is_default": "",
+            },
+        )
+        self.assertRedirects(resp_add, reverse("accounts:address_list"))
+        bureau = Address.objects.get(user=self.user, label="Bureau")
+
+        # Suppression de l'adresse par défaut -> l'autre devient par défaut
+        self.client.post(reverse("accounts:address_delete", args=[self.address.pk]))
+        bureau.refresh_from_db()
+        self.assertTrue(bureau.is_default)
+
+    def test_stripe_webhook_rejects_unconfigured_and_invalid_signature(self):
+        with override_settings(STRIPE_WEBHOOK_SECRET=""):
+            resp = self.client.post(reverse("payments:stripe_webhook"), data="{}", content_type="application/json")
+            self.assertEqual(resp.status_code, 400)
+
+        with override_settings(STRIPE_WEBHOOK_SECRET="whsec_test_invalid"):
+            resp_bad = self.client.post(
+                reverse("payments:stripe_webhook"),
+                data="{}",
+                content_type="application/json",
+                HTTP_STRIPE_SIGNATURE="t=1,v1=invalid",
+            )
+            self.assertEqual(resp_bad.status_code, 400)
+
+    def test_dashboard_stock_update_and_review_moderation(self):
+        review = Review.objects.create(
+            product=self.product, user=self.user, rating=5, title="Excellent", comment="Très bien"
+        )
+        self.client.force_login(self.admin)
+
+        self.client.post(reverse("dashboard:stock_update", args=[self.product.pk]), {"stock": "12"})
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 12)
+
+        self.client.post(reverse("dashboard:review_toggle", args=[review.pk]))
+        review.refresh_from_db()
+        self.assertFalse(review.is_approved)
+
+        self.client.post(reverse("dashboard:review_delete", args=[review.pk]))
+        self.assertFalse(Review.objects.filter(pk=review.pk).exists())
+
+    def test_custom_404_page_renders(self):
+        with override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver"], SECURE_SSL_REDIRECT=False):
+            resp = self.client.get("/page-inexistante-shopeasy/")
+            self.assertEqual(resp.status_code, 404)
+            self.assertContains(resp, "Page introuvable", status_code=404)
+
+    def test_password_reset_request_flow(self):
+        resp = self.client.post(reverse("accounts:password_reset"), {"email": "client@test.com"})
+        self.assertRedirects(resp, reverse("accounts:password_reset_done"))

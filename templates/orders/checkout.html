@@ -93,7 +93,7 @@
           </div>
           <div class="d-flex justify-content-between fs-5 fw-bold mb-4">
             <span>Total TTC</span>
-            <span id="se-checkout-total" data-subtotal="{{ subtotal }}" data-standard="{{ standard_cost }}" data-express="{{ express_cost }}">{{ initial_total }} €</span>
+            <span id="se-checkout-total" data-subtotal="{{ subtotal|stringformat:'.2f' }}" data-standard="{{ standard_cost|stringformat:'.2f' }}" data-express="{{ express_cost|stringformat:'.2f' }}">{{ initial_total }} €</span>
           </div>
           <button type="submit" class="btn btn-se-primary w-100 btn-lg">Confirmer la commande</button>
         </div>
