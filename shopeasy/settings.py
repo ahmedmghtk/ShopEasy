@@ -9,7 +9,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 try:
     from dotenv import load_dotenv
-    if not os.environ.get("VERCEL"):
+    if not os.environ.get("VERCEL") and not os.environ.get("RENDER"):
         load_dotenv()
 except ImportError:
     pass
@@ -34,10 +34,12 @@ def _clean_host(value: str) -> str:
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 IS_VERCEL = bool(os.environ.get("VERCEL"))
+IS_RENDER = bool(os.environ.get("RENDER") or os.environ.get("RENDER_EXTERNAL_HOSTNAME"))
+IS_PRODUCTION_ENV = IS_VERCEL or IS_RENDER
 
 DEBUG = os.environ.get(
     "DJANGO_DEBUG",
-    "False" if IS_VERCEL else "True",
+    "False" if IS_PRODUCTION_ENV else "True",
 ).lower() in ("true", "1", "yes")
 
 SECRET_KEY = (
@@ -62,13 +64,18 @@ ALLOWED_HOSTS = [
     h.strip()
     for h in os.environ.get(
         "DJANGO_ALLOWED_HOSTS",
-        "127.0.0.1,localhost,.vercel.app",
+        "127.0.0.1,localhost,.vercel.app,.onrender.com",
     ).split(",")
     if h.strip()
 ]
 
-for _vercel_host_var in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
-    _host = _clean_host(os.environ.get(_vercel_host_var, ""))
+for _platform_host_var in (
+    "RENDER_EXTERNAL_HOSTNAME",
+    "RENDER_EXTERNAL_URL",
+    "VERCEL_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+):
+    _host = _clean_host(os.environ.get(_platform_host_var, ""))
     if _host and _host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_host)
 
@@ -348,7 +355,7 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 
-    # Vercel termine HTTPS devant Django.
+    # Vercel et Render terminent HTTPS devant Django.
     SECURE_PROXY_SSL_HEADER = (
         "HTTP_X_FORWARDED_PROTO",
         "https",
@@ -370,13 +377,18 @@ CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
         "DJANGO_CSRF_TRUSTED_ORIGINS",
-        "https://*.vercel.app",
+        "https://*.vercel.app,https://*.onrender.com",
     ).split(",")
     if origin.strip()
 ]
 
-for _vercel_origin_var in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
-    _host = _clean_host(os.environ.get(_vercel_origin_var, ""))
+for _platform_origin_var in (
+    "RENDER_EXTERNAL_HOSTNAME",
+    "RENDER_EXTERNAL_URL",
+    "VERCEL_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+):
+    _host = _clean_host(os.environ.get(_platform_origin_var, ""))
     if _host:
         _origin = f"https://{_host}"
         if _origin not in CSRF_TRUSTED_ORIGINS:
@@ -419,14 +431,16 @@ STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 # SITE URL
 # ==========================================================
 
-_default_vercel_host = _clean_host(
-    os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+_default_platform_host = _clean_host(
+    os.environ.get("RENDER_EXTERNAL_URL")
+    or os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+    or os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
     or os.environ.get("VERCEL_URL")
     or ""
 )
 SITE_URL = (
     os.environ.get("SITE_URL", "").strip()
-    or (f"https://{_default_vercel_host}" if _default_vercel_host else "http://127.0.0.1:8000")
+    or (f"https://{_default_platform_host}" if _default_platform_host else "http://127.0.0.1:8000")
 )
 
 # ==========================================================
