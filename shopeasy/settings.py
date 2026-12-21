@@ -113,7 +113,7 @@ HAS_CLOUDINARY_PACKAGE = (
     importlib.util.find_spec("cloudinary") is not None
     and importlib.util.find_spec("cloudinary_storage") is not None
 )
-USE_CLOUDINARY = HAS_CLOUDINARY_PACKAGE and bool(
+USE_CLOUDINARY = (not DEBUG) and HAS_CLOUDINARY_PACKAGE and bool(
     CLOUDINARY_URL
     or (CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET)
 )
