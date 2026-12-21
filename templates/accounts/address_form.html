@@ -13,7 +13,7 @@
             {% for field in form %}
               <div class="{% if field.name == 'is_default' %}col-12{% else %}col-md-6{% endif %}">
                 {% if field.name == 'is_default' %}
-                  <div class="form-check">{{ field }} <label class="form-check-label">{{ field.label }}</label></div>
+                  <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
                 {% else %}
                   <label class="form-label small fw-semibold">{{ field.label }}</label>
                   {{ field }}

@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from .forms import AddressForm, LoginForm, ProfileUpdateForm, RegisterForm
 from .models import Address
@@ -36,7 +37,9 @@ def login_view(request):
             if not form.cleaned_data.get("remember_me"):
                 request.session.set_expiry(0)
             messages.success(request, f"Ravi de vous revoir, {user.display_name} !")
-            if next_url and next_url.startswith("/"):
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
                 return redirect(next_url)
             return redirect("core:home")
     else:
@@ -89,7 +92,9 @@ def address_create_view(request):
                 address.is_default = True
             address.save()
             messages.success(request, "Adresse ajoutée avec succès.")
-            if next_url and next_url.startswith("/"):
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
                 return redirect(next_url)
             return redirect("accounts:address_list")
     else:
@@ -115,6 +120,12 @@ def address_edit_view(request, pk):
 @require_POST
 def address_delete_view(request, pk):
     address = get_object_or_404(Address, pk=pk, user=request.user)
+    was_default = address.is_default
     address.delete()
+    if was_default:
+        replacement = request.user.addresses.first()
+        if replacement:
+            replacement.is_default = True
+            replacement.save(update_fields=["is_default"])
     messages.success(request, "Adresse supprimée.")
     return redirect("accounts:address_list")

@@ -9,12 +9,15 @@
         <h2 class="h5 fw-bold mb-3">Informations personnelles</h2>
         <form method="post" enctype="multipart/form-data">
           {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small rounded-3">{{ form.non_field_errors }}</div>
+          {% endif %}
           <div class="row g-3">
-            <div class="col-md-6"><label class="form-label small fw-semibold">Prénom</label>{{ form.first_name }}</div>
-            <div class="col-md-6"><label class="form-label small fw-semibold">Nom</label>{{ form.last_name }}</div>
-            <div class="col-md-6"><label class="form-label small fw-semibold">E-mail</label>{{ form.email }}</div>
-            <div class="col-md-6"><label class="form-label small fw-semibold">Téléphone</label>{{ form.phone }}</div>
-            <div class="col-12"><label class="form-label small fw-semibold">Photo de profil</label>{{ form.avatar }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Prénom</label>{{ form.first_name }}<div class="text-danger small">{{ form.first_name.errors }}</div></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Nom</label>{{ form.last_name }}<div class="text-danger small">{{ form.last_name.errors }}</div></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">E-mail</label>{{ form.email }}<div class="text-danger small">{{ form.email.errors }}</div></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Téléphone</label>{{ form.phone }}<div class="text-danger small">{{ form.phone.errors }}</div></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Photo de profil</label>{{ form.avatar }}<div class="text-danger small">{{ form.avatar.errors }}</div></div>
           </div>
           <button type="submit" class="btn btn-se-primary mt-4">Enregistrer les modifications</button>
         </form>

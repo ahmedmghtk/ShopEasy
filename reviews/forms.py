@@ -3,8 +3,9 @@ from .models import Review
 
 
 class ReviewForm(forms.ModelForm):
-    rating = forms.ChoiceField(
+    rating = forms.TypedChoiceField(
         label="Votre note",
+        coerce=int,
         choices=[(i, f"{i} étoile{'s' if i > 1 else ''}") for i in range(5, 0, -1)],
         widget=forms.Select(attrs={"class": "form-select"}),
     )

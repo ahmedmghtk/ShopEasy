@@ -9,7 +9,12 @@ def home_view(request):
         .select_related("category", "brand")[:8]
     )
     promo_products = (
-        Product.objects.filter(is_active=True, promo_price__isnull=False, promo_price__lt=F("price"))
+        Product.objects.filter(
+            is_active=True,
+            promo_price__isnull=False,
+            promo_price__gt=0,
+            promo_price__lt=F("price"),
+        )
         .select_related("category", "brand")[:4]
     )
     best_sellers = (

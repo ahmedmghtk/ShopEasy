@@ -16,8 +16,8 @@ class ProductForm(forms.ModelForm):
             "brand": forms.Select(attrs={"class": "form-select"}),
             "short_description": forms.TextInput(attrs={"class": "form-control"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 4}),
-            "price": forms.NumberInput(attrs={"class": "form-control", "step": "0.01", "min": "0"}),
-            "promo_price": forms.NumberInput(attrs={"class": "form-control", "step": "0.01", "min": "0"}),
+            "price": forms.NumberInput(attrs={"class": "form-control", "step": "0.01", "min": "0.01"}),
+            "promo_price": forms.NumberInput(attrs={"class": "form-control", "step": "0.01", "min": "0.01"}),
             "stock": forms.NumberInput(attrs={"class": "form-control", "min": "0"}),
             "main_image": forms.ClearableFileInput(attrs={"class": "form-control"}),
             "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
@@ -28,8 +28,13 @@ class ProductForm(forms.ModelForm):
         cleaned = super().clean()
         price = cleaned.get("price")
         promo = cleaned.get("promo_price")
-        if promo is not None and price is not None and promo >= price:
-            self.add_error("promo_price", "Le prix promotionnel doit être inférieur au prix normal.")
+        if price is not None and price <= 0:
+            self.add_error("price", "Le prix doit être strictement positif.")
+        if promo is not None:
+            if promo <= 0:
+                self.add_error("promo_price", "Le prix promotionnel doit être strictement positif.")
+            elif price is not None and promo >= price:
+                self.add_error("promo_price", "Le prix promotionnel doit être inférieur au prix normal.")
         return cleaned
 
 

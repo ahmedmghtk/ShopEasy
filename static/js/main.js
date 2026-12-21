@@ -1,31 +1,43 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Navbar dynamique au scroll
+  // 1. Navbar subtle elevation on scroll
   const navbar = document.querySelector(".se-navbar");
   if (navbar) {
     const onScroll = () => {
-      navbar.classList.toggle("is-scrolled", window.scrollY > 18);
+      navbar.classList.toggle("is-scrolled", window.scrollY > 12);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
   }
 
-  // 2. Apparition fluide des sections au scroll (IntersectionObserver)
-  const revealEls = document.querySelectorAll(".se-reveal");
-  if (revealEls.length && "IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(
-      (entries, obs) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            obs.unobserve(entry.target);
+  // 2. Gentle scroll-reveal animations
+  const revealItems = document.querySelectorAll(".se-reveal");
+  if (revealItems.length) {
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced || !("IntersectionObserver" in window)) {
+      revealItems.forEach((el) => el.classList.add("is-visible"));
+    } else {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -30px 0px" }
+      );
+      revealItems.forEach((el, idx) => {
+        // Stagger gently inside sibling grids
+        if (!el.style.transitionDelay) {
+          const siblingIndex = Array.from(el.parentElement ? el.parentElement.children : []).indexOf(el);
+          if (siblingIndex >= 0 && siblingIndex < 6) {
+            el.style.transitionDelay = `${siblingIndex * 55}ms`;
           }
-        });
-      },
-      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
-    );
-    revealEls.forEach((el) => observer.observe(el));
-  } else {
-    revealEls.forEach((el) => el.classList.add("is-visible"));
+        }
+        observer.observe(el);
+      });
+    }
   }
 
   // 3. Galerie produit : changement d'image principale
@@ -33,28 +45,20 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".se-thumb").forEach((thumb) => {
     thumb.addEventListener("click", () => {
       if (mainImg && thumb.dataset.src) {
-        mainImg.style.opacity = "0.5";
-        setTimeout(() => {
-          mainImg.src = thumb.dataset.src;
-          mainImg.style.opacity = "1";
-        }, 120);
+        mainImg.src = thumb.dataset.src;
+        if (thumb.alt) {
+          mainImg.alt = thumb.alt;
+        }
         document.querySelectorAll(".se-thumb").forEach((t) => t.classList.remove("active"));
         thumb.classList.add("active");
       }
     });
   });
 
-  // 4. Ajout au panier AJAX progressif (logique conservée à 100%)
+  // 4. Ajout au panier AJAX progressif (avec fallback natif)
   document.querySelectorAll("form.js-ajax-cart").forEach((form) => {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn = form.querySelector('button[type="submit"]');
-      const originalHtml = btn ? btn.innerHTML : "";
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Ajout...';
-      }
-
       const formData = new FormData(form);
       try {
         const res = await fetch(form.action, {
@@ -66,16 +70,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const badge = document.getElementById("se-cart-badge");
         if (badge && typeof data.cart_count !== "undefined") {
           badge.textContent = data.cart_count;
-          badge.classList.remove("d-none");
+          badge.classList.toggle("d-none", data.cart_count <= 0);
         }
         showToast(data.message || "Panier mis à jour.", data.success ? "success" : "danger");
       } catch (err) {
         form.submit();
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = originalHtml;
-        }
       }
     });
   });
@@ -91,7 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
     newAddrToggle.addEventListener("change", syncAddressBox);
   }
 
-  // 6. Checkout : mise à jour visuelle de l'estimation de livraison (recalculée côté serveur)
+  // 6. Checkout : mise à jour visuelle de l'estimation de livraison (le serveur recalcule toujours)
   const shippingRadios = document.querySelectorAll('input[name="shipping_method"]');
   const shippingDisplay = document.getElementById("se-checkout-shipping");
   const totalDisplay = document.getElementById("se-checkout-total");
@@ -118,12 +117,19 @@ function showToast(message, type = "success") {
     document.body.appendChild(container);
   }
   const el = document.createElement("div");
-  el.className = `se-toast-item alert alert-${type} shadow-lg border-0 rounded-4 d-flex align-items-center gap-2 mb-2 px-3 py-2 small fw-semibold`;
-  el.innerHTML = `<i class="fa-solid ${type === "success" ? "fa-circle-check" : "fa-circle-exclamation"}"></i><span>${message}</span>`;
+  el.className = `se-toast-item d-flex align-items-center gap-2 mb-2 ${type === "success" ? "" : "is-error"}`;
+  const icon = document.createElement("i");
+  icon.className = `fa-solid ${type === "success" ? "fa-circle-check" : "fa-circle-exclamation"}`;
+  icon.style.color = "var(--se-gold-soft)";
+  const textSpan = document.createElement("span");
+  textSpan.textContent = message;
+  el.appendChild(icon);
+  el.appendChild(textSpan);
   container.appendChild(el);
   setTimeout(() => {
+    el.style.transition = "opacity 0.35s ease, transform 0.35s ease";
     el.style.opacity = "0";
-    el.style.transition = "opacity 0.25s ease";
-    setTimeout(() => el.remove(), 250);
+    el.style.transform = "translateY(8px)";
+    setTimeout(() => el.remove(), 360);
   }, 3200);
 }

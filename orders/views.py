@@ -53,6 +53,7 @@ def checkout_view(request):
             "subtotal": subtotal,
             "standard_cost": standard_cost,
             "express_cost": express_cost,
+            "initial_total": subtotal + standard_cost,
             "free_shipping_threshold": free_threshold,
             "addresses": request.user.addresses.all(),
         },

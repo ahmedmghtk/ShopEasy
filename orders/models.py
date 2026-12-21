@@ -81,13 +81,13 @@ class Order(models.Model):
     @property
     def status_badge_class(self) -> str:
         return {
-            self.STATUS_PENDING: "bg-warning text-dark",
-            self.STATUS_CONFIRMED: "bg-info text-dark",
-            self.STATUS_PREPARING: "bg-primary text-white",
-            self.STATUS_SHIPPED: "bg-dark text-white",
-            self.STATUS_DELIVERED: "bg-success text-white",
-            self.STATUS_CANCELLED: "bg-danger text-white",
-        }.get(self.status, "bg-secondary text-white")
+            self.STATUS_PENDING: "se-badge se-badge-pending",
+            self.STATUS_CONFIRMED: "se-badge se-badge-confirmed",
+            self.STATUS_PREPARING: "se-badge se-badge-preparing",
+            self.STATUS_SHIPPED: "se-badge se-badge-shipped",
+            self.STATUS_DELIVERED: "se-badge se-badge-delivered",
+            self.STATUS_CANCELLED: "se-badge se-badge-cancelled",
+        }.get(self.status, "se-badge se-badge-neutral")
 
     @property
     def status_step_index(self) -> int:

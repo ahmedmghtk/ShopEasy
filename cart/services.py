@@ -27,8 +27,10 @@ def get_existing_cart(request):
     return Cart.objects.filter(session_key=session_key, user=None).prefetch_related("items__product").first()
 
 
+@transaction.atomic
 def add_to_cart(request, product: Product, quantity: int = 1) -> tuple[bool, str]:
-    if not product.is_active:
+    product = Product.objects.select_for_update().filter(pk=product.pk).first()
+    if not product or not product.is_active:
         return False, "Ce produit n'est plus disponible."
     if product.stock <= 0:
         return False, "Ce produit est actuellement en rupture de stock."
@@ -36,7 +38,9 @@ def add_to_cart(request, product: Product, quantity: int = 1) -> tuple[bool, str
         return False, "La quantité doit être d'au moins 1."
 
     cart = get_or_create_cart(request)
-    item, created = CartItem.objects.get_or_create(cart=cart, product=product, defaults={"quantity": 0})
+    item, created = CartItem.objects.select_for_update().get_or_create(
+        cart=cart, product=product, defaults={"quantity": 0}
+    )
     new_quantity = item.quantity + quantity
     if new_quantity > product.stock:
         if created:

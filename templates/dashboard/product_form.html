@@ -4,13 +4,16 @@
 <div class="se-card p-4">
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger small rounded-3 mb-3">{{ form.non_field_errors }}</div>
+    {% endif %}
     <div class="row g-3">
       {% for field in form %}
         <div class="{% if field.name in 'description,short_description,main_image' %}col-12{% else %}col-md-6{% endif %}">
           {% if field.field.widget.input_type == 'checkbox' %}
-            <div class="form-check mt-2">{{ field }} <label class="form-check-label fw-semibold">{{ field.label }}</label></div>
+            <div class="form-check mt-2">{{ field }} <label class="form-check-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
           {% else %}
-            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
             <div class="text-danger small">{{ field.errors }}</div>
           {% endif %}

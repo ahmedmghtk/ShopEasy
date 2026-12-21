@@ -3,6 +3,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from products.models import Product
 from .services import add_to_cart, get_existing_cart, remove_from_cart, update_cart_item
@@ -37,11 +38,13 @@ def cart_detail_view(request):
 @require_POST
 def cart_add_view(request, product_id):
     product = get_object_or_404(Product, pk=product_id, is_active=True)
+    raw_qty = request.POST.get("quantity", 1)
     try:
-        quantity = int(request.POST.get("quantity", 1))
+        quantity = int(raw_qty)
     except (TypeError, ValueError):
-        quantity = 1
-    ok, msg = add_to_cart(request, product, quantity)
+        ok, msg = False, "Quantité invalide."
+    else:
+        ok, msg = add_to_cart(request, product, quantity)
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         cart = get_existing_cart(request)
@@ -57,7 +60,9 @@ def cart_add_view(request, product_id):
 
     messages.success(request, msg) if ok else messages.error(request, msg)
     next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
-    if next_url and next_url.startswith("/"):
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
         return redirect(next_url)
     return redirect("cart:detail")
 
@@ -65,9 +70,10 @@ def cart_add_view(request, product_id):
 @require_POST
 def cart_update_view(request, item_id):
     try:
-        quantity = int(request.POST.get("quantity", 1))
+        quantity = int(request.POST.get("quantity", ""))
     except (TypeError, ValueError):
-        quantity = 1
+        messages.error(request, "Veuillez saisir une quantité numérique valide.")
+        return redirect("cart:detail")
     ok, msg = update_cart_item(request, item_id, quantity)
     messages.success(request, msg) if ok else messages.error(request, msg)
     return redirect("cart:detail")

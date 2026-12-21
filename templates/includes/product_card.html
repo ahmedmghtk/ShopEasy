@@ -1,10 +1,10 @@
-<div class="se-product-card">
+<article class="se-product-card">
   <a href="{{ product.get_absolute_url }}" class="se-product-media d-block">
     {% if product.main_image %}
-      <img src="{{ product.main_image.url }}" alt="{{ product.name }}" loading="lazy">
+      <img src="{{ product.main_image.url }}" alt="{{ product.name }} — {{ product.brand.name }}" loading="lazy">
     {% else %}
       <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted">
-        <i class="fa-regular fa-image fa-3x opacity-50"></i>
+        <i class="fa-regular fa-image fa-2x"></i>
       </div>
     {% endif %}
     <div class="se-product-badges">
@@ -12,15 +12,15 @@
         <span class="badge-promo">-{{ product.discount_percent }}%</span>
       {% endif %}
       {% if not product.in_stock %}
-        <span class="badge bg-danger rounded-pill px-3 py-2">Rupture</span>
+        <span class="se-badge se-badge-cancelled">Rupture</span>
       {% endif %}
     </div>
   </a>
   <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
-    <div class="d-flex justify-content-between align-items-center mb-1">
-      <span class="text-uppercase fw-bold text-muted" style="font-size: 0.7rem; letter-spacing: 0.06em;">{{ product.brand.name }}</span>
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+      <span class="se-product-brand">{{ product.brand.name }}</span>
       {% if product.average_rating > 0 %}
-        <span class="small fw-semibold text-warning"><i class="fa-solid fa-star me-1"></i>{{ product.average_rating }}</span>
+        <span class="small fw-medium" style="color: var(--se-gold-dark);"><i class="fa-solid fa-star me-1" style="font-size: 0.72rem; color: var(--se-gold);"></i>{{ product.average_rating }}</span>
       {% endif %}
     </div>
     <a href="{{ product.get_absolute_url }}" class="se-product-title mb-3">{{ product.name }}</a>
@@ -35,13 +35,13 @@
         <form method="post" action="{% url 'cart:add' product.pk %}" class="js-ajax-cart">
           {% csrf_token %}
           <input type="hidden" name="quantity" value="1">
-          <button type="submit" class="btn btn-se-primary w-100 btn-sm py-2">
+          <button type="submit" class="btn btn-se-outline w-100 btn-sm py-2">
             <i class="fa-solid fa-bag-shopping me-1"></i> Ajouter au panier
           </button>
         </form>
       {% else %}
-        <button class="btn btn-light w-100 btn-sm py-2 text-muted" disabled>Indisponible</button>
+        <button class="btn btn-secondary w-100 btn-sm py-2" disabled>Indisponible</button>
       {% endif %}
     </div>
   </div>
-</div>
+</article>

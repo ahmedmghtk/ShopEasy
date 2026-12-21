@@ -1,12 +1,23 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}À propos — ShopEasy{% endblock %}
 {% block content %}
-<div class="container">
-  <div class="se-card p-5">
-    <span class="badge-promo mb-2 d-inline-block">Notre mission</span>
-    <h1 class="fw-bold mb-3">À propos de ShopEasy</h1>
-    <p class="lead text-muted">ShopEasy est une plateforme e-commerce conçue pour offrir une expérience d'achat fluide, sécurisée et transparente.</p>
-    <p>De la sélection rigoureuse des produits jusqu'à la livraison suivie étape par étape, notre plateforme met la technologie au service de la simplicité : gestion temps réel des stocks, paiements chiffrés via Stripe, avis clients vérifiés après réception et tableau de bord complet.</p>
+<div class="container py-2 py-lg-4">
+  <div class="row g-4 g-lg-5 align-items-center se-reveal">
+    <div class="col-lg-6">
+      <div class="se-editorial-media">
+        <img src="{% static 'images/about.jpg' %}" alt="Portant minimaliste de vêtements en lin et tons neutres — atelier ShopEasy">
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="se-card p-4 p-md-5">
+        <span class="se-eyebrow mb-3">Notre mission</span>
+        <h1 class="mb-3">À propos de ShopEasy</h1>
+        <hr class="se-divider-gold mt-0 mb-4">
+        <p class="lead mb-3" style="color: var(--se-charcoal-soft); font-size: 1.06rem;">ShopEasy est une plateforme e-commerce conçue pour offrir une expérience d'achat fluide, sécurisée et transparente.</p>
+        <p class="text-muted mb-0">De la sélection rigoureuse des produits jusqu'à la livraison suivie étape par étape, notre plateforme met la technologie au service de la simplicité : gestion temps réel des stocks, paiements chiffrés via Stripe, avis clients vérifiés après réception et tableau de bord complet.</p>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

@@ -7,7 +7,11 @@ from .models import Payment
 
 def is_stripe_configured() -> bool:
     key = (settings.STRIPE_SECRET_KEY or "").strip()
-    return bool(key and key.startswith("sk_test_") and "votre_cle" not in key)
+    return bool(
+        key
+        and (key.startswith("sk_test_") or key.startswith("sk_live_"))
+        and "votre_cle" not in key
+    )
 
 
 def create_stripe_checkout_session(order: Order, success_url: str, cancel_url: str):
@@ -62,6 +66,7 @@ def create_stripe_checkout_session(order: Order, success_url: str, cancel_url: s
 
 @transaction.atomic
 def mark_order_paid(order: Order, session_id: str = "", payment_intent: str = "") -> None:
+    order = Order.objects.select_for_update().get(pk=order.pk)
     if not order.is_paid:
         order.is_paid = True
         order.paid_at = timezone.now()

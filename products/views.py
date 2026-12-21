@@ -1,6 +1,6 @@
 from decimal import Decimal, InvalidOperation
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, F, Q
+from django.db.models import Avg, Case, Count, F, Q, When
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, render
 from reviews.forms import ReviewForm
@@ -13,7 +13,10 @@ def catalog_view(request):
         Product.objects.filter(is_active=True)
         .select_related("category", "brand")
         .annotate(
-            effective_price_db=Coalesce("promo_price", "price"),
+            effective_price_db=Case(
+                When(promo_price__gt=0, promo_price__lt=F("price"), then="promo_price"),
+                default="price",
+            ),
             avg_rating_db=Coalesce(Avg("reviews__rating", filter=Q(reviews__is_approved=True)), 0.0),
             reviews_total_db=Count("reviews", filter=Q(reviews__is_approved=True)),
         )
@@ -62,7 +65,11 @@ def catalog_view(request):
 
     promo_only = request.GET.get("promo") == "1"
     if promo_only:
-        products = products.filter(promo_price__isnull=False, promo_price__lt=F("price"))
+        products = products.filter(
+            promo_price__isnull=False,
+            promo_price__gt=0,
+            promo_price__lt=F("price"),
+        )
 
     sort = request.GET.get("sort", "newest")
     sort_mapping = {
@@ -84,6 +91,10 @@ def catalog_view(request):
         product_count=Count("products", filter=Q(products__is_active=True))
     )
 
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+    filter_querystring = query_params.urlencode()
+
     return render(
         request,
         "products/catalog.html",
@@ -100,6 +111,7 @@ def catalog_view(request):
             "promo_only": promo_only,
             "sort": sort,
             "total_results": paginator.count,
+            "filter_querystring": filter_querystring,
         },
     )
 

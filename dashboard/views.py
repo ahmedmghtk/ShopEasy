@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from accounts.models import User
@@ -86,7 +86,7 @@ def product_delete_view(request, pk):
     try:
         product.delete()
         messages.success(request, "Produit supprimé.")
-    except Exception:
+    except ProtectedError:
         product.is_active = False
         product.save(update_fields=["is_active"])
         messages.warning(request, "Produit lié à des commandes existantes : il a été désactivé.")
@@ -153,7 +153,7 @@ def category_delete_view(request, pk):
     try:
         category.delete()
         messages.success(request, "Catégorie supprimée.")
-    except Exception:
+    except ProtectedError:
         messages.error(request, "Impossible de supprimer une catégorie contenant des produits.")
     return redirect("dashboard:categories_brands")
 
@@ -165,7 +165,7 @@ def brand_delete_view(request, pk):
     try:
         brand.delete()
         messages.success(request, "Marque supprimée.")
-    except Exception:
+    except ProtectedError:
         messages.error(request, "Impossible de supprimer une marque liée à des produits.")
     return redirect("dashboard:categories_brands")
 
@@ -196,6 +196,11 @@ def order_status_update_view(request, order_number):
     if new_status == Order.STATUS_CANCELLED and order.status != Order.STATUS_CANCELLED:
         ok, msg = cancel_order(order, force_admin=True)
         messages.success(request, msg) if ok else messages.error(request, msg)
+    elif order.status == Order.STATUS_CANCELLED and new_status != Order.STATUS_CANCELLED:
+        messages.error(
+            request,
+            "Impossible de réactiver une commande déjà annulée (le stock a déjà été restitué).",
+        )
     else:
         order.status = new_status
         order.save(update_fields=["status", "updated_at"])
@@ -205,9 +210,13 @@ def order_status_update_view(request, order_number):
 
 @admin_required
 def customer_list_view(request):
+    valid_order_filter = ~Q(orders__status=Order.STATUS_CANCELLED)
     customers = (
         User.objects.filter(is_staff=False)
-        .annotate(order_count=Count("orders"), total_spent=Sum("orders__total_amount"))
+        .annotate(
+            order_count=Count("orders", filter=valid_order_filter),
+            total_spent=Sum("orders__total_amount", filter=valid_order_filter),
+        )
         .order_by("-date_joined")
     )
     return render(request, "dashboard/customers.html", {"customers": customers})

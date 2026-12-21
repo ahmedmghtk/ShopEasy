@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from products.models import Product
@@ -21,8 +22,11 @@ def create_review_view(request, product_id):
         review = form.save(commit=False)
         review.user = request.user
         review.product = product
-        review.save()
-        messages.success(request, "Merci ! Votre avis a bien été publié.")
+        try:
+            review.save()
+            messages.success(request, "Merci ! Votre avis a bien été publié.")
+        except IntegrityError:
+            messages.error(request, "Vous avez déjà publié un avis pour ce produit.")
     else:
         messages.error(request, "Veuillez vérifier les champs de votre avis.")
     return redirect("products:detail", slug=product.slug)

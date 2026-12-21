@@ -2,7 +2,8 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Value
+from django.db.models.functions import Greatest
 from accounts.models import Address
 from cart.models import Cart
 from products.models import Product
@@ -122,17 +123,18 @@ def create_order_from_cart(user, cart: Cart, cleaned_data: dict) -> Order:
 
 @transaction.atomic
 def cancel_order(order: Order, force_admin: bool = False) -> tuple[bool, str]:
+    order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status == Order.STATUS_CANCELLED:
         return False, "Cette commande est déjà annulée."
     if not force_admin and not order.can_be_cancelled:
         return False, "Impossible d'annuler une commande déjà expédiée ou livrée."
 
     items = list(order.items.select_related("product").all())
-    Product.objects.select_for_update().filter(pk__in=[i.product_id for i in items])
+    list(Product.objects.select_for_update().filter(pk__in=[i.product_id for i in items]))
     for item in items:
         Product.objects.filter(pk=item.product_id).update(
             stock=F("stock") + item.quantity,
-            sales_count=F("sales_count") - item.quantity if item.product.sales_count >= item.quantity else 0,
+            sales_count=Greatest(F("sales_count") - item.quantity, Value(0)),
         )
 
     order.status = Order.STATUS_CANCELLED
