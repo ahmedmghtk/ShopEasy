@@ -1,6 +1,6 @@
 from decimal import Decimal, InvalidOperation
 from django.core.paginator import Paginator
-from django.db.models import Avg, Case, Count, F, Q, When
+from django.db.models import Avg, Case, Count, F, FloatField, Q, Value, When
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, render
 from reviews.forms import ReviewForm
@@ -17,7 +17,11 @@ def catalog_view(request):
                 When(promo_price__gt=0, promo_price__lt=F("price"), then="promo_price"),
                 default="price",
             ),
-            avg_rating_db=Coalesce(Avg("reviews__rating", filter=Q(reviews__is_approved=True)), 0.0),
+            avg_rating_db=Coalesce(
+                Avg("reviews__rating", filter=Q(reviews__is_approved=True)),
+                Value(0.0),
+                output_field=FloatField(),
+            ),
             reviews_total_db=Count("reviews", filter=Q(reviews__is_approved=True)),
         )
     )

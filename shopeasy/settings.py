@@ -1,11 +1,16 @@
 
 import importlib.util
 import os
+import warnings
 from pathlib import Path
+from urllib.parse import urlparse
+
+from django.core.exceptions import ImproperlyConfigured
 
 try:
     from dotenv import load_dotenv
-    load_dotenv()
+    if not os.environ.get("VERCEL"):
+        load_dotenv()
 except ImportError:
     pass
 
@@ -15,21 +20,39 @@ except ImportError:
     dj_database_url = None
 
 
+def _clean_host(value: str) -> str:
+    value = value.strip()
+    if value.startswith(("http://", "https://")):
+        return urlparse(value).hostname or ""
+    return value.split("/")[0].strip()
+
+
 # ==========================================================
 # BASE CONFIGURATION
 # ==========================================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-shopeasy-dev-key-ne-pas-utiliser-en-production",
-)
+IS_VERCEL = bool(os.environ.get("VERCEL"))
 
 DEBUG = os.environ.get(
     "DJANGO_DEBUG",
-    "True"
+    "False" if IS_VERCEL else "True",
 ).lower() in ("true", "1", "yes")
+
+SECRET_KEY = (
+    os.environ.get("DJANGO_SECRET_KEY")
+    or os.environ.get("SECRET_KEY")
+    or ""
+).strip()
+
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "django-insecure-shopeasy-dev-key-ne-pas-utiliser-en-production"
+    else:
+        raise ImproperlyConfigured(
+            "La variable d'environnement DJANGO_SECRET_KEY est obligatoire en production (DEBUG=False)."
+        )
 
 # ==========================================================
 # ALLOWED HOSTS
@@ -39,10 +62,15 @@ ALLOWED_HOSTS = [
     h.strip()
     for h in os.environ.get(
         "DJANGO_ALLOWED_HOSTS",
-        "127.0.0.1,localhost,.vercel.app"
+        "127.0.0.1,localhost,.vercel.app",
     ).split(",")
     if h.strip()
 ]
+
+for _vercel_host_var in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+    _host = _clean_host(os.environ.get(_vercel_host_var, ""))
+    if _host and _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
 
 # ==========================================================
 # INSTALLED APPS
@@ -122,16 +150,30 @@ WSGI_APPLICATION = "shopeasy.wsgi.application"
 # DATABASE
 # ==========================================================
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL")
+    or os.environ.get("POSTGRES_URL")
+    or ""
+).strip()
 DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").lower()
 
-if DATABASE_URL and dj_database_url is not None:
-
+if DATABASE_URL:
+    if dj_database_url is None:
+        raise ImproperlyConfigured(
+            "DATABASE_URL est défini mais dj-database-url n'est pas installé."
+        )
+    _db_host = (urlparse(DATABASE_URL).hostname or "").lower()
+    _default_ssl = (not DEBUG) and _db_host not in ("localhost", "127.0.0.1")
+    _ssl_require = os.environ.get(
+        "DB_SSL_REQUIRE",
+        "True" if _default_ssl else "False",
+    ).lower() in ("true", "1", "yes")
     DATABASES = {
         "default": dj_database_url.config(
             default=DATABASE_URL,
             conn_max_age=0,
-            ssl_require=not DEBUG,
+            conn_health_checks=True,
+            ssl_require=_ssl_require,
         )
     }
 
@@ -146,10 +188,17 @@ elif DB_ENGINE == "postgresql":
             "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
             "PORT": os.environ.get("DB_PORT", "5432"),
             "CONN_MAX_AGE": 0,
+            "CONN_HEALTH_CHECKS": True,
         }
     }
 
 else:
+    if IS_VERCEL:
+        warnings.warn(
+            "Aucune variable DATABASE_URL/POSTGRES_URL détectée sur Vercel : "
+            "SQLite est en lecture seule / éphémère en serverless.",
+            RuntimeWarning,
+        )
 
     DATABASES = {
         "default": {
@@ -225,9 +274,10 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 # Attention : les fichiers médias ne sont pas persistants
-# sur Vercel. Utiliser un stockage externe en production.
+# sur Vercel (système de fichiers éphémère / lecture seule).
+# Utiliser un stockage externe persistant (Cloudinary ou S3/R2) en production.
 
-SERVE_MEDIA = False
+SERVE_MEDIA = os.environ.get("SERVE_MEDIA", "False").lower() in ("true", "1", "yes")
 
 # ==========================================================
 # DEFAULT SETTINGS
@@ -277,10 +327,17 @@ CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
         "DJANGO_CSRF_TRUSTED_ORIGINS",
-        "https://*.vercel.app"
+        "https://*.vercel.app",
     ).split(",")
     if origin.strip()
 ]
+
+for _vercel_origin_var in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+    _host = _clean_host(os.environ.get(_vercel_origin_var, ""))
+    if _host:
+        _origin = f"https://{_host}"
+        if _origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(_origin)
 
 # ==========================================================
 # EMAIL CONFIGURATION
@@ -319,9 +376,14 @@ STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 # SITE URL
 # ==========================================================
 
-SITE_URL = os.environ.get(
-    "SITE_URL",
-    "http://127.0.0.1:8000"
+_default_vercel_host = _clean_host(
+    os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+    or os.environ.get("VERCEL_URL")
+    or ""
+)
+SITE_URL = (
+    os.environ.get("SITE_URL", "").strip()
+    or (f"https://{_default_vercel_host}" if _default_vercel_host else "http://127.0.0.1:8000")
 )
 
 # ==========================================================
