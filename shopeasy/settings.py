@@ -96,6 +96,40 @@ INSTALLED_APPS = [
     "dashboard.apps.DashboardConfig",
 ]
 
+# Applications tierces optionnelles (médias persistants Cloudinary)
+CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL", "").strip()
+CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME", "").strip()
+CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY", "").strip()
+CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET", "").strip()
+
+HAS_CLOUDINARY_PACKAGE = (
+    importlib.util.find_spec("cloudinary") is not None
+    and importlib.util.find_spec("cloudinary_storage") is not None
+)
+USE_CLOUDINARY = HAS_CLOUDINARY_PACKAGE and bool(
+    CLOUDINARY_URL
+    or (CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET)
+)
+
+if USE_CLOUDINARY:
+    # Toujours après django.contrib.staticfiles pour ne pas interférer avec collectstatic
+    INSTALLED_APPS += [
+        "cloudinary_storage",
+        "cloudinary",
+    ]
+    CLOUDINARY_STORAGE = {
+        "SECURE": True,
+        "PREFIX": "media",
+    }
+    if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
+        CLOUDINARY_STORAGE.update(
+            {
+                "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
+                "API_KEY": CLOUDINARY_API_KEY,
+                "API_SECRET": CLOUDINARY_API_SECRET,
+            }
+        )
+
 # ==========================================================
 # MIDDLEWARE
 # ==========================================================
@@ -255,16 +289,25 @@ STATICFILES_DIRS = [
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-if HAS_WHITENOISE and not DEBUG:
+_default_storage_backend = (
+    "cloudinary_storage.storage.MediaCloudinaryStorage"
+    if USE_CLOUDINARY
+    else "django.core.files.storage.FileSystemStorage"
+)
+_static_storage_backend = (
+    "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    if HAS_WHITENOISE and not DEBUG
+    else "django.contrib.staticfiles.storage.StaticFilesStorage"
+)
 
-    STORAGES = {
-        "default": {
-            "BACKEND": "django.core.files.storage.FileSystemStorage"
-        },
-        "staticfiles": {
-            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
-        },
-    }
+STORAGES = {
+    "default": {
+        "BACKEND": _default_storage_backend,
+    },
+    "staticfiles": {
+        "BACKEND": _static_storage_backend,
+    },
+}
 
 # ==========================================================
 # MEDIA FILES
